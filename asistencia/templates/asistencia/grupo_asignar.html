@@ -1,0 +1,27 @@
+{% extends "asistencia/app_base.html" %}
+{% block title %}Asignar grupo · {{ institucion_nombre }}{% endblock %}
+{% block page_title %}Asignar grupo: {{ grupo.name }}{% endblock %}
+{% block page_subtitle %}Marca las personas a las que deseas asignar este perfil{% endblock %}
+
+{% block content %}
+  <form class="form-card" method="post">
+    {% csrf_token %}
+    <div class="form-field span-2">
+      <label>{{ form.personas.label }}</label>
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:8px; margin-top:8px;">
+        {% for checkbox in form.personas %}
+          <label class="checkbox-row" style="margin:0;">
+            {{ checkbox.tag }}
+            <span>{{ checkbox.choice_label }}</span>
+          </label>
+        {% endfor %}
+      </div>
+      {{ form.personas.errors }}
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-dark">Guardar asignación</button>
+      <a class="btn btn-ghost" href="{% url 'grupos_list' %}">Volver a grupos</a>
+    </div>
+  </form>
+{% endblock %}

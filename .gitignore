@@ -1,0 +1,13 @@
+﻿.env
+.env.*
+!.env.example
+db.sqlite3
+media/
+staticfiles/
+__pycache__/
+*.py[cod]
+*.log
+.vscode/
+.idea/
+backup_*.sql
+media_backup_*

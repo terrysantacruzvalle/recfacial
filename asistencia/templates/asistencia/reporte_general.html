@@ -1,0 +1,104 @@
+{% extends "asistencia/app_base.html" %}
+{% block title %}Reporte general · {{ institucion_nombre }}{% endblock %}
+{% block page_title %}Reporte general de asistencia{% endblock %}
+{% block page_subtitle %}{{ desde|date:"d/m/Y" }} al {{ hasta|date:"d/m/Y" }} · {% if tipo_seleccionado %}{{ tipo_seleccionado }}{% else %}todo el personal{% endif %}{% endblock %}
+
+{% block page_actions %}
+  <a class="btn btn-dark"
+     href="{% url 'reporte_general_exportar_excel' %}?desde={{ desde|date:'Y-m-d' }}&amp;hasta={{ hasta|date:'Y-m-d' }}&amp;tipo={{ tipo_seleccionado|urlencode }}">
+    ⬇ Excel
+  </a>
+  <a class="btn btn-ghost"
+     href="{% url 'reporte_general_exportar_pdf' %}?desde={{ desde|date:'Y-m-d' }}&amp;hasta={{ hasta|date:'Y-m-d' }}&amp;tipo={{ tipo_seleccionado|urlencode }}">
+    ⬇ PDF
+  </a>
+{% endblock %}
+
+{% block content %}
+  <form class="form-card" method="get" style="max-width:none; margin-bottom:20px;">
+    <div class="form-grid" style="grid-template-columns: repeat(3, 1fr);">
+      <div class="form-field">
+        <label for="filtroDesde">Desde</label>
+        <input type="date" name="desde" id="filtroDesde" value="{{ desde|date:'Y-m-d' }}">
+      </div>
+      <div class="form-field">
+        <label for="filtroHasta">Hasta</label>
+        <input type="date" name="hasta" id="filtroHasta" value="{{ hasta|date:'Y-m-d' }}">
+      </div>
+      <div class="form-field">
+        <label for="filtroTipo">Tipo</label>
+        <select name="tipo" id="filtroTipo">
+          <option value="">Todos</option>
+          {% for valor, etiqueta in tipos_personal %}
+            <option value="{{ valor }}" {% if tipo_seleccionado == valor %}selected{% endif %}>{{ etiqueta }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-dark">Buscar</button>
+      <a class="btn btn-ghost" href="{% url 'reportes' %}">Ver reporte por trabajador →</a>
+    </div>
+  </form>
+
+  <div class="ledger">
+    <div class="ledger-head">
+      <h2>Personal</h2>
+      <span class="count">{{ filas|length }} persona{{ filas|length|pluralize:"s" }}</span>
+    </div>
+
+    {% if filas %}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Trabajador</th>
+            <th>Tipo</th>
+            <th>Días con asistencia</th>
+            <th>Faltas</th>
+            <th>Minutos de tardanza</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for fila in filas %}
+            <tr>
+              <td>
+                <div class="nombre-cell">
+                  <div>
+                    <div class="n">{{ fila.persona.apellidos }}, {{ fila.persona.nombres }}</div>
+                    <div class="d">{{ fila.persona.dni }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>{{ fila.persona.get_tipo_personal_display }}</td>
+              {% if fila.sin_horario %}
+                <td colspan="3" style="color:var(--ink-soft);">Sin horario asignado</td>
+              {% else %}
+                <td>{{ fila.dias_asistencia }}</td>
+                <td>
+                  {% if fila.faltas %}
+                    <span class="badge-dist bad">{{ fila.faltas }}</span>
+                  {% else %}
+                    <span class="badge-dist ok">0</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if fila.minutos_tardanza %}
+                    <span class="badge-dist warn">{{ fila.minutos_tardanza }} min</span>
+                  {% else %}
+                    <span class="badge-dist ok">0 min</span>
+                  {% endif %}
+                </td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty-state">
+        <strong>Sin personal para mostrar</strong>
+        Verifica que haya personas activas registradas o ajusta el filtro seleccionado.
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}
+```[cite: 3, 5]

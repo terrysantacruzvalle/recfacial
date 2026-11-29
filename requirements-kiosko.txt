@@ -1,0 +1,13 @@
+# SOLO si quieres usar el kiosko alterno con cámara web (reconocimiento con DeepFace).
+# No hace falta para trabajar con el dispositivo Hikvision.
+-r requirements.txt
+
+tensorflow==2.16.1
+tf-keras==2.16.0
+protobuf==4.25.3
+deepface==0.0.98
+opencv-contrib-python==4.11.0.86
+numpy==1.26.4
+scipy==1.17.0
+pyttsx3==2.98
+pywin32==308

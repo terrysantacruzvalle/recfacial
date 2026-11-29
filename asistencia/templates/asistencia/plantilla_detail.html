@@ -1,0 +1,95 @@
+{% extends "asistencia/app_base.html" %}
+{% block title %}{{ plantilla.nombre }} · {{ institucion_nombre }}{% endblock %}
+{% block page_title %}{{ plantilla.nombre }}{% endblock %}
+{% block page_subtitle %}{{ plantilla.descripcion|default:"Plantilla de horario reutilizable" }}{% endblock %}
+
+{% block page_actions %}
+  <a class="btn btn-ghost" href="{% url 'plantillas_list' %}">← Todas las plantillas</a>
+{% endblock %}
+
+{% block content %}
+  <div class="form-card" style="margin-bottom:20px; max-width:none;">
+    <h2 style="font-family:var(--font-display); font-size:16px; margin-top:0;">Agregar bloque(s)</h2>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="agregar_bloque" value="1">
+      <div class="form-field">
+        <label>Días</label>
+        <div class="checkbox-grid">
+          {% for checkbox in form_bloque.dias_semana %}
+            <label class="checkbox-chip">{{ checkbox.tag }} {{ checkbox.choice_label }}</label>
+          {% endfor %}
+        </div>
+        {{ form_bloque.dias_semana.errors }}
+      </div>
+      <div class="form-grid" style="margin-top:14px;">
+        <div class="form-field">
+          <label for="{{ form_bloque.hora_entrada.id_for_label }}">Hora de entrada</label>
+          {{ form_bloque.hora_entrada }}
+        </div>
+        <div class="form-field">
+          <label for="{{ form_bloque.hora_salida.id_for_label }}">Hora de salida (opcional)</label>
+          {{ form_bloque.hora_salida }}
+        </div>
+        <div class="form-field">
+          <label for="{{ form_bloque.tolerancia_minutos.id_for_label }}">Tolerancia (minutos)</label>
+          {{ form_bloque.tolerancia_minutos }}
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-dark">+ Agregar bloque(s)</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="ledger" style="margin-bottom:20px;">
+    <div class="ledger-head"><h2>Bloques de esta plantilla</h2></div>
+    {% if bloques %}
+      <table class="data-table">
+        <thead>
+          <tr><th>Día</th><th>Entrada</th><th>Salida</th><th>Tolerancia</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for b in bloques %}
+            <tr>
+              <td>{{ b.get_dia_semana_display }}</td>
+              <td class="hora">{{ b.hora_entrada|time:"H:i" }}</td>
+              <td class="hora">{{ b.hora_salida|time:"H:i"|default:"—" }}</td>
+              <td>{{ b.tolerancia_minutos }} min</td>
+              <td>
+                <div class="action-icons">
+                  <form method="post" action="{% url 'plantilla_bloque_delete' b.pk %}"
+                        onsubmit="return confirm('¿Eliminar este bloque de la plantilla?');">
+                    {% csrf_token %}
+                    <button type="submit" class="icon-link danger" style="border:1px solid var(--line); background:none; cursor:pointer;" title="Eliminar">✕</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty-state">
+        <strong>Sin bloques todavía</strong>
+        Agrega al menos un bloque arriba antes de aplicar esta plantilla a alguien.
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="form-card" style="max-width:none;">
+    <h2 style="font-family:var(--font-display); font-size:16px; margin-top:0;">Aplicar a varias personas</h2>
+    <form method="post" action="{% url 'plantilla_aplicar' plantilla.pk %}">
+      {% csrf_token %}
+      <div class="personas-checklist">
+        {% for checkbox in form_aplicar.personas %}
+          <label>{{ checkbox.tag }} {{ checkbox.choice_label }}</label>
+        {% endfor %}
+      </div>
+      {{ form_aplicar.personas.errors }}
+      <div class="form-actions">
+        <button type="submit" class="btn btn-dark">Aplicar horario a los seleccionados</button>
+      </div>
+    </form>
+  </div>
+{% endblock %}

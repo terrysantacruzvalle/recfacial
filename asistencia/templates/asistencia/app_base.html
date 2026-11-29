@@ -1,0 +1,88 @@
+{% extends "asistencia/base.html" %}
+{% load static %}
+{% block body %}
+<div class="shell" id="appShell">
+  <div class="sidebar-backdrop"></div>
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="seal"><span>{{ institucion_siglas }}</span></div>
+      <div class="brand-text">
+        <div class="name">{{ institucion_nombre }}</div>
+        <div class="tag">Asistencia biométrica</div>
+      </div>
+    </div>
+
+    <nav>
+      <div class="nav-label">Panel</div>
+      <a class="nav-link {% if active_menu == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">
+        <span class="ico">◆</span><span class="txt">Bitácora del día</span>
+      </a>
+      <a class="nav-link {% if active_menu == 'asistencias' %}active{% endif %}" href="{% url 'asistencias_list' %}">
+        <span class="ico">☰</span><span class="txt">Asistencias</span>
+      </a>
+      <a class="nav-link {% if active_menu == 'reportes' %}active{% endif %}" href="{% url 'reportes' %}">
+        <span class="ico">▤</span><span class="txt">Reportes</span>
+      </a>
+      <a class="nav-link {% if active_menu == 'reporte_general' %}active{% endif %}" href="{% url 'reporte_general' %}">
+        <span class="ico">▥</span><span class="txt">Reporte general</span>
+      </a>
+      <a class="nav-link {% if active_menu == 'personas' %}active{% endif %}" href="{% url 'personas_list' %}">
+        <span class="ico">◍</span><span class="txt">Personas</span>
+      </a>
+      <a class="nav-link {% if active_menu == 'plantillas' %}active{% endif %}" href="{% url 'plantillas_list' %}">
+        <span class="ico">▦</span><span class="txt">Plantillas de horario</span>
+      </a>
+
+      <div class="nav-label">Administración</div>
+      <a class="nav-link {% if active_menu == 'dispositivos' %}active{% endif %}" href="{% url 'dispositivos_list' %}">
+        <span class="ico">◎</span><span class="txt">Dispositivos</span>
+      </a>
+      <a class="nav-link {% if active_menu == 'usuarios' %}active{% endif %}" href="{% url 'usuarios_list' %}">
+        <span class="ico">◉</span><span class="txt">Usuarios</span>
+      </a>
+      <a class="nav-link {% if active_menu == 'grupos' %}active{% endif %}" href="{% url 'grupos_list' %}">
+        <span class="ico">◫</span><span class="txt">Grupos</span>
+      </a>
+    </nav>
+
+    <div class="user-box">
+      <div class="who txt">{{ user.get_full_name|default:user.username }}</div>
+      <form method="post" action="{% url 'logout' %}" style="margin:0;">
+        {% csrf_token %}
+        <button type="submit" class="txt" style="background:none; border:none; padding:0; color:inherit; font:inherit; cursor:pointer; text-align:left;">
+          Cerrar sesión
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button id="sidebarToggle" class="hamburger" type="button" aria-label="Contraer u ocultar el menú">
+          <span></span><span></span><span></span>
+        </button>
+        <div>
+          <h1>{% block page_title %}{% endblock %}</h1>
+          <div class="fecha-legible">{% block page_subtitle %}{% endblock %}</div>
+        </div>
+      </div>
+      <div class="topbar-actions">{% block page_actions %}{% endblock %}</div>
+    </div>
+
+    {% if messages %}
+      <div class="messages">
+        {% for message in messages %}
+          <div class="flash flash-{{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<script src="{% static 'asistencia/js/site.js' %}"></script>
+{% block extra_scripts %}{% endblock %}
+{% endblock %}

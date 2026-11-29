@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.docker.example
+media/
+staticfiles/
+respaldos/
+**/__pycache__/
+*.pyc
+*.bat
+kiosko_asistencia.py
+requirements-kiosko.txt
+moldes_biometricos.pkl
+.git/

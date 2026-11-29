@@ -1,0 +1,89 @@
+{% extends "asistencia/app_base.html" %}
+{% block title %}{% if modo == 'crear' %}Nuevo usuario{% else %}Editar usuario{% endif %} · {{ institucion_nombre }}{% endblock %}
+{% block page_title %}{% if modo == 'crear' %}Nuevo usuario{% else %}Editar usuario{% endif %}{% endblock %}
+{% block page_subtitle %}{% if modo == 'editar' %}{{ usuario.username }}{% else %}Da acceso a otra persona del equipo administrativo{% endif %}{% endblock %}
+
+{% block content %}
+  <form class="form-card" method="post">
+    {% csrf_token %}
+    <div class="form-grid">
+      {% if modo == 'crear' %}
+        <div class="form-field span-2">
+          <label for="{{ form.username.id_for_label }}">Usuario</label>
+          {{ form.username }}
+          {{ form.username.errors }}
+        </div>
+      {% endif %}
+
+      <div class="form-field">
+        <label for="{{ form.first_name.id_for_label }}">Nombres</label>
+        {{ form.first_name }}
+        {{ form.first_name.errors }}
+      </div>
+      <div class="form-field">
+        <label for="{{ form.last_name.id_for_label }}">Apellidos</label>
+        {{ form.last_name }}
+        {{ form.last_name.errors }}
+      </div>
+      <div class="form-field span-2">
+        <label for="{{ form.email.id_for_label }}">Correo electrónico</label>
+        {{ form.email }}
+        {{ form.email.errors }}
+      </div>
+
+      {% if modo == 'crear' %}
+        <div class="form-field">
+          <label for="{{ form.password1.id_for_label }}">Contraseña</label>
+          {{ form.password1 }}
+          {{ form.password1.errors }}
+        </div>
+        <div class="form-field">
+          <label for="{{ form.password2.id_for_label }}">Confirmar contraseña</label>
+          {{ form.password2 }}
+          {{ form.password2.errors }}
+        </div>
+      {% else %}
+        <div class="form-field span-2">
+          <label for="{{ form.nueva_password.id_for_label }}">{{ form.nueva_password.label }}</label>
+          {{ form.nueva_password }}
+          <div class="help-text">Déjala en blanco para mantener la contraseña actual.</div>
+          {{ form.nueva_password.errors }}
+        </div>
+      {% endif %}
+
+      <div class="form-field span-2">
+        <label for="{{ form.grupo.id_for_label }}">{{ form.grupo.label }}</label>
+        {{ form.grupo }}
+        <div class="help-text">Opcional. Los permisos del grupo se suman a los permisos individuales marcados abajo.</div>
+        {{ form.grupo.errors }}
+      </div>
+
+      <div class="form-field span-2">
+        <label>{{ form.permisos.label }}</label>
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:8px; margin-top:6px;">
+          {% for checkbox in form.permisos %}
+            <label class="checkbox-row" style="margin:0;">
+              {{ checkbox.tag }}
+              <span>{{ checkbox.choice_label }}</span>
+            </label>
+          {% endfor %}
+        </div>
+        {{ form.permisos.errors }}
+      </div>
+
+      {% if modo != 'crear' %}
+        <div class="form-field span-2">
+          <div class="checkbox-row">
+            {{ form.is_active }}
+            <label for="{{ form.is_active.id_for_label }}">Usuario activo</label>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-dark">{% if modo == 'crear' %}Crear usuario{% else %}Guardar cambios{% endif %}</button>
+      <a class="btn btn-ghost" href="{% url 'usuarios_list' %}">Cancelar</a>
+    </div>
+  </form>
+{% endblock %}

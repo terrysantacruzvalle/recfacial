@@ -1,0 +1,47 @@
+{% extends "asistencia/app_base.html" %}
+{% block title %}Usuarios · {{ institucion_nombre }}{% endblock %}
+{% block page_title %}Usuarios del portal{% endblock %}
+{% block page_subtitle %}Quién puede iniciar sesión en este panel{% endblock %}
+
+{% block page_actions %}
+  <a class="btn btn-dark" href="{% url 'usuario_create' %}">+ Nuevo usuario</a>
+{% endblock %}
+
+{% block content %}
+  <div class="ledger">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Usuario</th>
+          <th>Nombre</th>
+          <th>Permisos</th>
+          <th>Estado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in usuarios %}
+          <tr>
+            <td>{{ u.username }}</td>
+            <td>{{ u.get_full_name|default:"—" }}</td>
+            <td>
+              {% if u.is_superuser %}<span class="pill">Superusuario</span>{% elif u.is_staff %}<span class="pill">Panel admin</span>{% else %}<span class="pill">Portal</span>{% endif %}
+            </td>
+            <td>
+              <span class="status-dot {% if u.is_active %}on{% else %}off{% endif %}"></span>
+              {{ u.is_active|yesno:"Activo,Inactivo" }}
+            </td>
+            <td>
+              <div class="action-icons">
+                <a class="icon-link" href="{% url 'usuario_update' u.pk %}" title="Editar">✎</a>
+                {% if u != request.user and not u.is_superuser %}
+                  <a class="icon-link danger" href="{% url 'usuario_delete' u.pk %}" title="Eliminar">✕</a>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

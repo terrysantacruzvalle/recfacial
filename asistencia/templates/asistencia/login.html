@@ -1,0 +1,31 @@
+{% extends "asistencia/base.html" %}
+{% block title %}Iniciar sesión · {{ institucion_nombre }}{% endblock %}
+{% block body %}
+<div class="auth-screen">
+  <div class="auth-card">
+    <div class="seal"><span>{{ institucion_siglas }}</span></div>
+    <h1>Portal de Asistencia</h1>
+    <p class="subtitle">{{ institucion_nombre }} · Control biométrico</p>
+
+    {% if form.errors %}
+      <div class="auth-error">Usuario o contraseña incorrectos. Inténtalo de nuevo.</div>
+    {% endif %}
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="field">
+        <label for="id_username">Usuario</label>
+        <input type="text" name="username" id="id_username" autocomplete="username" autofocus required>
+      </div>
+      <div class="field">
+        <label for="id_password">Contraseña</label>
+        <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+      </div>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button type="submit" class="btn-primary">Ingresar</button>
+    </form>
+
+    <p class="auth-foot">Acceso restringido al personal administrativo autorizado.</p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,126 @@
+{% extends "asistencia/app_base.html" %}
+{% block title %}Dashboard · {{ institucion_nombre }}{% endblock %}
+
+{% block page_title %}Bitácora de asistencia{% endblock %}
+{% block page_subtitle %}{{ fecha_filtro|date:"l, j \d\e F \d\e Y" }}{% endblock %}
+
+{% block page_actions %}
+  {% if hay_dispositivos %}
+    <form method="post" action="{% url 'sincronizar_todos' %}" style="display:inline;">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="dashboard">
+      <button type="submit" class="btn btn-ghost">↻ Sincronizar ahora</button>
+    </form>
+  {% endif %}
+  <form class="page-toolbar" method="get">
+    <select name="sede">
+      <option value="">Todas las sedes</option>
+      {% for codigo, etiqueta in sedes %}
+        <option value="{{ codigo }}" {% if sede_seleccionada == codigo %}selected{% endif %}>{{ etiqueta }}</option>
+      {% endfor %}
+    </select>
+    <input type="date" name="fecha" value="{{ fecha_filtro|date:'Y-m-d' }}">
+    <input type="text" name="q" placeholder="Buscar por nombre o DNI…" value="{{ busqueda }}">
+    <button type="submit" class="btn btn-dark">Filtrar</button>
+  </form>
+{% endblock %}
+
+{% block content %}
+  <div class="stats">
+    <div class="stat-card">
+      <div class="label">Marcaciones hoy</div>
+      <div class="value">{{ marcaciones_hoy }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Personal activo</div>
+      <div class="value">{{ total_personal_activo }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Última marcación</div>
+      <div class="value">
+        {% if ultima_marcacion %}
+          {{ ultima_marcacion.hora|time:"H:i" }}
+          <small>{{ ultima_marcacion.persona.nombres }}</small>
+        {% else %}
+          —
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="ledger">
+    <div class="ledger-head">
+      <h2>Registros del {{ fecha_filtro|date:"d/m/Y" }}{% if sede_seleccionada %} · {{ sede_seleccionada }}{% endif %}</h2>
+      <span class="count">{{ registros|length }} marcación{{ registros|length|pluralize:"es" }}</span>
+    </div>
+
+    {% if registros %}
+      {% for a in registros %}
+        <div class="ledger-row">
+          <div class="hora">{{ a.hora|time:"H:i:s" }}</div>
+          <div class="rail"></div>
+          <div class="persona">
+            <div class="nombre">{{ a.persona.apellidos }}, {{ a.persona.nombres }}</div>
+            <div class="dni">
+              {{ a.persona.dni }}
+              {% if a.es_entrada %}
+                {% if a.minutos_tardanza == 0 %}
+                  · <span style="color:var(--ok); font-weight:600;">A tiempo</span>
+                {% elif a.minutos_tardanza %}
+                  · <span style="color:var(--danger); font-weight:600;">Tarde {{ a.minutos_tardanza }} min</span>
+                {% endif %}
+              {% endif %}
+            </div>
+          </div>
+          <div>
+            {% if a.distancia_biometrica is not None %}
+              <span class="badge-dist {% if a.distancia_biometrica < 0.45 %}ok{% elif a.distancia_biometrica < 0.52 %}warn{% else %}bad{% endif %}">
+                {{ a.distancia_biometrica|floatformat:3 }}
+              </span>
+            {% else %}
+              <span class="pill">—</span>
+            {% endif %}
+          </div>
+          <div><span class="metodo-tag">{{ a.metodo }}</span></div>
+          <div>
+            {% if a.foto_evidencia %}
+              <img class="thumb" src="{{ a.foto_evidencia.url }}" alt="Evidencia de {{ a.persona.nombres }}"
+                   onclick="abrirEvidencia('{{ a.foto_evidencia.url }}')">
+            {% else %}
+              <div class="thumb-empty"></div>
+            {% endif %}
+          </div>
+          <div>{% if a.sede %}<span class="pill">{{ a.sede }}</span>{% else %}<span class="pill">—</span>{% endif %}</div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">
+        <strong>Sin marcaciones para este filtro</strong>
+        Ajusta la fecha o la sede, o espera a que el kiosko registre la primera asistencia del día.
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="modal-overlay" id="modalEvidencia">
+    <span class="close-x" onclick="cerrarEvidencia()">&times;</span>
+    <img id="imgEvidencia" src="" alt="Evidencia ampliada">
+  </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function abrirEvidencia(src) {
+    document.getElementById('imgEvidencia').src = src;
+    document.getElementById('modalEvidencia').classList.add('open');
+  }
+  function cerrarEvidencia() {
+    document.getElementById('modalEvidencia').classList.remove('open');
+  }
+  document.getElementById('modalEvidencia').addEventListener('click', function (e) {
+    if (e.target === this) cerrarEvidencia();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') cerrarEvidencia();
+  });
+</script>
+{% endblock %}

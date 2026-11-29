@@ -1,0 +1,69 @@
+{% extends "asistencia/app_base.html" %}
+{% block title %}{% if modo == 'crear' %}Nuevo dispositivo{% else %}Editar dispositivo{% endif %} · {{ institucion_nombre }}{% endblock %}
+{% block page_title %}{% if modo == 'crear' %}Nuevo dispositivo{% else %}Editar dispositivo{% endif %}{% endblock %}
+{% block page_subtitle %}{% if modo == 'editar' %}{{ equipo.nombre }}{% else %}Terminal biométrico Hikvision{% endif %}{% endblock %}
+
+{% block content %}
+  <form class="form-card" method="post" autocomplete="off">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="form-grid">
+      <div class="form-field">
+        <label for="{{ form.nombre.id_for_label }}">Nombre</label>
+        {{ form.nombre }}{{ form.nombre.errors }}
+      </div>
+      <div class="form-field">
+        <label for="{{ form.sede.id_for_label }}">Sede donde está instalado</label>
+        {{ form.sede }}{{ form.sede.errors }}
+      </div>
+      <div class="form-field">
+        <label for="{{ form.ip.id_for_label }}">IP del equipo</label>
+        {{ form.ip }}{{ form.ip.errors }}
+      </div>
+      <div class="form-field">
+        <label for="{{ form.puerto.id_for_label }}">Puerto</label>
+        {{ form.puerto }}{{ form.puerto.errors }}
+      </div>
+      <div class="form-field">
+        <label for="{{ form.usuario.id_for_label }}">Usuario del equipo</label>
+        {{ form.usuario }}{{ form.usuario.errors }}
+      </div>
+      <div class="form-field">
+        <label for="{{ form.contrasena.id_for_label }}">{{ form.contrasena.label }}</label>
+        {{ form.contrasena }}
+        {% if form.contrasena.help_text %}<div class="help-text">{{ form.contrasena.help_text }}</div>{% endif %}
+        {{ form.contrasena.errors }}
+      </div>
+      {% if form.importar_desde %}
+        <div class="form-field span-2">
+          <label for="{{ form.importar_desde.id_for_label }}">{{ form.importar_desde.label }}</label>
+          {{ form.importar_desde }}
+          <div class="help-text">{{ form.importar_desde.help_text }}</div>
+          {{ form.importar_desde.errors }}
+        </div>
+      {% endif %}
+      <div class="form-field">
+        <div class="checkbox-row">{{ form.activo }}<label for="{{ form.activo.id_for_label }}">Dispositivo activo</label></div>
+      </div>
+      <div class="form-field">
+        <div class="checkbox-row">{{ form.guardar_fotos }}<label for="{{ form.guardar_fotos.id_for_label }}">Guardar la foto de cada marcación</label></div>
+      </div>
+      <div class="form-field span-2">
+        <details>
+          <summary style="cursor:pointer; font-size:13px; color:var(--ink-soft);">Opciones avanzadas</summary>
+          <div class="checkbox-row" style="margin-top:10px;">
+            {{ form.usa_https }}<label for="{{ form.usa_https.id_for_label }}">Conectar por HTTPS</label>
+          </div>
+          <div class="form-field" style="margin-top:10px;">
+            <label for="{{ form.ruta_eventos.id_for_label }}">Ruta de eventos</label>
+            {{ form.ruta_eventos }}{{ form.ruta_eventos.errors }}
+          </div>
+        </details>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-dark">{% if modo == 'crear' %}Registrar dispositivo{% else %}Guardar cambios{% endif %}</button>
+      <a class="btn btn-ghost" href="{% url 'dispositivos_list' %}">Cancelar</a>
+    </div>
+  </form>
+{% endblock %}

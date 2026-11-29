@@ -1,0 +1,206 @@
+{% extends "asistencia/app_base.html" %}
+{% block title %}Asistencias · {{ institucion_nombre }}{% endblock %}
+{% block page_title %}Historial de asistencias{% endblock %}
+{% block page_subtitle %}Todas las marcaciones registradas por el kiosko{% endblock %}
+
+{% block content %}
+  <div class="ledger">
+    <div class="ledger-head">
+      <form class="page-toolbar" method="get">
+        <select name="sede">
+          <option value="">Todas las sedes</option>
+          {% for codigo, etiqueta in sedes %}
+            <option value="{{ codigo }}" {% if sede_seleccionada == codigo %}selected{% endif %}>{{ etiqueta }}</option>
+          {% endfor %}
+        </select>
+        <input type="date" name="fecha" value="{{ fecha_filtro }}">
+        <div style="position:relative; display:inline-block;">
+          <input type="text"
+                 id="buscarPersonaAsistencia"
+                 name="q"
+                 placeholder="Buscar por nombre o DNI…"
+                 autocomplete="off"
+                 value="{{ busqueda }}">
+          <div id="listaPersonasAsistenciaDropdown"
+               style="display:none; position:absolute; top:100%; left:0; min-width:270px; z-index:40; max-height:240px; overflow-y:auto; background:#fff; border:1px solid var(--border, #d8d3c5); border-radius:8px; box-shadow:0 8px 20px rgba(27,42,74,.12); margin-top:4px;">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-ghost btn-sm">Filtrar</button>
+      </form>
+      <span class="count">{{ pagina.paginator.count }} registro{{ pagina.paginator.count|pluralize:"s" }}</span>
+    </div>
+
+    {% if pagina %}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Hora</th>
+            <th>Persona</th>
+            <th>Sede</th>
+            <th>Puntualidad</th>
+            <th>Distancia</th>
+            <th>Evidencia</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in pagina %}
+            <tr>
+              <td>{{ a.fecha|date:"d/m/Y" }}</td>
+              <td class="hora">{{ a.hora|time:"H:i:s" }}</td>
+              <td>
+                <div class="nombre-cell">
+                  <div>
+                    <div class="n">{{ a.persona.apellidos }}, {{ a.persona.nombres }}</div>
+                    <div class="d">{{ a.persona.dni }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>{% if a.sede %}<span class="pill">{{ a.sede }}</span>{% else %}<span class="pill">—</span>{% endif %}</td>
+              <td>
+                {% if a.es_entrada and a.minutos_tardanza == 0 %}
+                  <span class="badge-dist ok">A tiempo</span>
+                {% elif a.es_entrada and a.minutos_tardanza %}
+                  <span class="badge-dist bad">Tarde {{ a.minutos_tardanza }} min</span>
+                {% else %}
+                  <span class="pill">—</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if a.distancia_biometrica is not None %}
+                  <span class="badge-dist {% if a.distancia_biometrica < 0.45 %}ok{% elif a.distancia_biometrica < 0.52 %}warn{% else %}bad{% endif %}">
+                    {{ a.distancia_biometrica|floatformat:3 }}
+                  </span>
+                {% else %}—{% endif %}
+              </td>
+              <td>
+                {% if a.foto_evidencia %}
+                  <img class="thumb" src="{{ a.foto_evidencia.url }}" alt="Evidencia" onclick="abrirEvidencia('{{ a.foto_evidencia.url }}')">
+                {% else %}
+                  <div class="thumb-empty"></div>
+                {% endif %}
+              </td>
+              <td>
+                <div class="action-icons">
+                  <a class="icon-link danger" href="{% url 'asistencia_delete' a.pk %}" title="Eliminar">✕</a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      {% if pagina.paginator.num_pages > 1 %}
+        <div class="pagination">
+          {% if pagina.has_previous %}
+            <a href="?page={{ pagina.previous_page_number }}{% if sede_seleccionada %}&amp;sede={{ sede_seleccionada }}{% endif %}{% if fecha_filtro %}&amp;fecha={{ fecha_filtro }}{% endif %}{% if busqueda %}&amp;q={{ busqueda }}{% endif %}">‹</a>
+          {% endif %}
+          {% for num in pagina.paginator.page_range %}
+            {% if num == pagina.number %}
+              <span class="current">{{ num }}</span>
+            {% else %}
+              <a href="?page={{ num }}{% if sede_seleccionada %}&amp;sede={{ sede_seleccionada }}{% endif %}{% if fecha_filtro %}&amp;fecha={{ fecha_filtro }}{% endif %}{% if busqueda %}&amp;q={{ busqueda }}{% endif %}">{{ num }}</a>
+            {% endif %}
+          {% endfor %}
+          {% if pagina.has_next %}
+            <a href="?page={{ pagina.next_page_number }}{% if sede_seleccionada %}&amp;sede={{ sede_seleccionada }}{% endif %}{% if fecha_filtro %}&amp;fecha={{ fecha_filtro }}{% endif %}{% if busqueda %}&amp;q={{ busqueda }}{% endif %}">›</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="empty-state">
+        <strong>Sin registros para este filtro</strong>
+        Ajusta la fecha, sede o búsqueda.
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="modal-overlay" id="modalEvidencia">
+    <span class="close-x" onclick="cerrarEvidencia()">&times;</span>
+    <img id="imgEvidencia" src="" alt="Evidencia ampliada">
+  </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script id="datosPersonasAsistencia" type="application/json">
+[
+  {% for p in personas %}
+    {"apellidos": "{{ p.apellidos|escapejs }}", "nombres": "{{ p.nombres|escapejs }}", "dni": "{{ p.dni|escapejs }}"}{% if not forloop.last %},{% endif %}
+  {% endfor %}
+]
+</script>
+<script>
+  function abrirEvidencia(src) {
+    document.getElementById('imgEvidencia').src = src;
+    document.getElementById('modalEvidencia').classList.add('open');
+  }
+  function cerrarEvidencia() {
+    document.getElementById('modalEvidencia').classList.remove('open');
+  }
+  document.getElementById('modalEvidencia').addEventListener('click', function (e) {
+    if (e.target === this) cerrarEvidencia();
+  });
+
+  (function () {
+    const scriptEl = document.getElementById('datosPersonasAsistencia');
+    const rawPersonas = scriptEl ? JSON.parse(scriptEl.textContent) : [];
+    const personas = rawPersonas.map(p => ({
+      texto: `${p.apellidos}, ${p.nombres} — ${p.dni}`,
+      valorFiltro: `${p.apellidos}, ${p.nombres}`,
+      buscar: `${p.apellidos} ${p.nombres} ${p.dni}`.toLowerCase()
+    }));
+
+    const input = document.getElementById('buscarPersonaAsistencia');
+    const dropdown = document.getElementById('listaPersonasAsistenciaDropdown');
+    if (!input || !dropdown) return;
+
+    function renderLista(filtro) {
+      const q = (filtro || '').trim().toLowerCase();
+      const coincidencias = q
+        ? personas.filter(p => p.buscar.includes(q))
+        : personas;
+
+      dropdown.innerHTML = '';
+      if (!coincidencias.length) {
+        const vacio = document.createElement('div');
+        vacio.textContent = 'Sin coincidencias';
+        vacio.style.padding = '10px 12px';
+        vacio.style.color = 'var(--ink-soft, #6b7280)';
+        vacio.style.fontSize = '0.9rem';
+        dropdown.appendChild(vacio);
+        dropdown.style.display = 'block';
+        return;
+      }
+
+      coincidencias.slice(0, 50).forEach(p => {
+        const item = document.createElement('div');
+        item.textContent = p.texto;
+        item.style.padding = '9px 12px';
+        item.style.cursor = 'pointer';
+        item.style.fontSize = '0.92rem';
+        item.addEventListener('mouseenter', () => {
+          item.style.background = 'var(--surface-alt, #f3f1ea)';
+        });
+        item.addEventListener('mouseleave', () => {
+          item.style.background = 'transparent';
+        });
+        item.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          input.value = p.valorFiltro;
+          dropdown.style.display = 'none';
+          if (input.form) input.form.submit();
+        });
+        dropdown.appendChild(item);
+      });
+      dropdown.style.display = 'block';
+    }
+
+    input.addEventListener('focus', () => renderLista(input.value));
+    input.addEventListener('input', () => renderLista(input.value));
+    input.addEventListener('blur', () => {
+      setTimeout(() => { dropdown.style.display = 'none'; }, 120);
+    });
+  })();
+</script>
+{% endblock %}

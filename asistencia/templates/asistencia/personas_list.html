@@ -1,0 +1,110 @@
+{% extends "asistencia/app_base.html" %}
+{% block title %}Personas · {{ institucion_nombre }}{% endblock %}
+{% block page_title %}Personas{% endblock %}
+{% block page_subtitle %}Docentes y administrativos registrados en el sistema{% endblock %}
+
+{% block page_actions %}
+  {% if hay_equipos %}
+    <form method="post" action="{% url 'enviar_personal_todos' %}" style="display:inline;"
+          onsubmit="return confirm('Se enviarán al equipo las personas pendientes (con su foto). ¿Continuar? Puede tardar unos minutos: no cierres la página.');">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-ghost">📲 Enviar pendientes al equipo</button>
+    </form>
+  {% endif %}
+  <a class="btn btn-ghost" href="{% url 'personas_carga_masiva' %}">⬆ Carga masiva</a>
+  <a class="btn btn-dark" href="{% url 'persona_create' %}">+ Nueva persona</a>
+{% endblock %}
+
+{% block content %}
+  <div class="ledger">
+    <div class="ledger-head">
+      <form class="page-toolbar" method="get">
+        <input type="text" name="q" placeholder="Buscar por nombre o DNI…" value="{{ busqueda }}">
+        <button type="submit" class="btn btn-ghost btn-sm">Filtrar</button>
+      </form>
+      <span class="count">{{ pagina.paginator.count }} persona{{ pagina.paginator.count|pluralize:"s" }}</span>
+    </div>
+
+    {% if pagina %}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Persona</th>
+            <th>Tipo</th>
+            <th>Estado</th>
+            {% if hay_equipos %}<th>En el equipo</th>{% endif %}
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in pagina %}
+            <tr>
+              <td>
+                <div class="nombre-cell">
+                  {% if p.foto %}
+                    <img class="avatar" src="{{ p.foto.url }}" alt="{{ p.nombres }}">
+                  {% else %}
+                    <span class="avatar-empty">{{ p.nombres|first }}{{ p.apellidos|first }}</span>
+                  {% endif %}
+                  <div>
+                    <div class="n">{{ p.apellidos }}, {{ p.nombres }}</div>
+                    <div class="d">{{ p.dni }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>{{ p.tipo_personal }}</td>
+              <td>
+                <span class="status-dot {% if p.estado %}on{% else %}off{% endif %}"></span>
+                {{ p.estado|yesno:"Activo,Inactivo" }}
+              </td>
+              {% if hay_equipos %}
+                <td>
+                  {% if p.envio_estado == 'enviado' %}<span class="badge-dist ok">Enviada</span>
+                  {% elif p.envio_estado == 'pendiente' %}<span class="badge-dist warn">Pendiente</span>
+                  {% elif p.envio_estado == 'error' %}<span class="badge-dist bad" title="{{ p.envio_detalle }}">Error</span>
+                  {% else %}<span class="pill" title="Sube una foto para poder enviarla">Sin foto</span>{% endif %}
+                </td>
+              {% endif %}
+              <td>
+                <div class="action-icons">
+                  {% if hay_equipos and p.envio_estado != 'sin_foto' %}
+                    <form method="post" action="{% url 'persona_enviar' p.pk %}" style="display:inline;">
+                      {% csrf_token %}
+                      <button type="submit" class="icon-link" style="background:none; cursor:pointer;" title="Enviar al equipo">📲</button>
+                    </form>
+                  {% endif %}
+                  <a class="icon-link" href="{% url 'persona_horarios' p.pk %}" title="Horario">🕒</a>
+                  <a class="icon-link" href="{% url 'persona_update' p.pk %}" title="Editar">✎</a>
+                  <a class="icon-link danger" href="{% url 'persona_delete' p.pk %}" title="Eliminar">✕</a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      {% if pagina.paginator.num_pages > 1 %}
+        <div class="pagination">
+          {% if pagina.has_previous %}
+            <a href="?page={{ pagina.previous_page_number }}{% if busqueda %}&amp;q={{ busqueda }}{% endif %}">‹</a>
+          {% endif %}
+          {% for num in pagina.paginator.page_range %}
+            {% if num == pagina.number %}
+              <span class="current">{{ num }}</span>
+            {% else %}
+              <a href="?page={{ num }}{% if busqueda %}&amp;q={{ busqueda }}{% endif %}">{{ num }}</a>
+            {% endif %}
+          {% endfor %}
+          {% if pagina.has_next %}
+            <a href="?page={{ pagina.next_page_number }}{% if busqueda %}&amp;q={{ busqueda }}{% endif %}">›</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="empty-state">
+        <strong>Aún no hay personas registradas</strong>
+        Usa el botón "Nueva persona" para agregar al primer docente o administrativo, o "Carga masiva" para subir varios de una vez.
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

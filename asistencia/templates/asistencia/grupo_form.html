@@ -1,0 +1,34 @@
+{% extends "asistencia/app_base.html" %}
+{% block title %}Editar grupo · {{ institucion_nombre }}{% endblock %}
+{% block page_title %}Editar grupo{% endblock %}
+{% block page_subtitle %}{{ grupo.name }}{% endblock %}
+
+{% block content %}
+  <form class="form-card" method="post">
+    {% csrf_token %}
+    <div class="form-grid">
+      <div class="form-field span-2">
+        <label for="{{ form.name.id_for_label }}">Nombre del grupo</label>
+        {{ form.name }}
+        {{ form.name.errors }}
+      </div>
+      <div class="form-field span-2">
+        <label>{{ form.permissions.label }}</label>
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:8px; margin-top:6px;">
+          {% for checkbox in form.permissions %}
+            <label class="checkbox-row" style="margin:0;">
+              {{ checkbox.tag }}
+              <span>{{ checkbox.choice_label }}</span>
+            </label>
+          {% endfor %}
+        </div>
+        {{ form.permissions.errors }}
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-dark">Guardar cambios</button>
+      <a class="btn btn-ghost" href="{% url 'grupos_list' %}">Cancelar</a>
+    </div>
+  </form>
+{% endblock %}

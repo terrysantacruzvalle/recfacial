@@ -1,0 +1,72 @@
+# Igual que docker-compose.yml pero SIN construir: usa la imagen recfacial:latest que ya está en el servidor.
+# Sistema de asistencia: base de datos + panel web + sincronizador de dispositivos.
+# Uso en el servidor (la imagen ya fue cargada con 'docker load'):
+#   docker compose -f docker-compose.imagen.yml up -d
+# Todas las opciones se toman del archivo .env (ver .env.docker.example).
+
+x-app: &app
+  image: recfacial:latest
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    DB_HOST: db
+    DB_PORT: "5432"
+    DEBUG: "False"
+    ALLOWED_HOSTS: "${ALLOWED_HOSTS:-localhost},127.0.0.1"
+    TZ: America/Lima
+  volumes:
+    - media:/app/media
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: "${DB_NAME:-RecFacial}"
+      POSTGRES_USER: "${DB_USER:-postgres}"
+      POSTGRES_PASSWORD: "${DB_PASSWORD:?Falta DB_PASSWORD en el archivo .env}"
+      TZ: America/Lima
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # Sin "ports": la base de datos NO se publica; solo la ven los otros contenedores.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  web:
+    <<: *app
+    command: ["web"]
+    ports:
+      - "${PUERTO_WEB:-80}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/login/', timeout=4)"]
+      interval: 15s
+      timeout: 6s
+      retries: 5
+      start_period: 60s
+
+  sync:
+    <<: *app
+    command: ["sync"]
+    depends_on:
+      web:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  media:

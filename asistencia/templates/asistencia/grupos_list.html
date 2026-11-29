@@ -1,0 +1,69 @@
+{% extends "asistencia/app_base.html" %}
+{% block title %}Grupos · {{ institucion_nombre }}{% endblock %}
+{% block page_title %}Grupos{% endblock %}
+{% block page_subtitle %}Agrupa usuarios en perfiles de permisos y asígnalos desde Personas{% endblock %}
+
+{% block content %}
+  <form class="form-card" method="post" style="margin-bottom:24px;">
+    {% csrf_token %}
+    <div class="form-grid">
+      <div class="form-field span-2">
+        <label for="{{ form.name.id_for_label }}">Nombre del grupo</label>
+        {{ form.name }}
+        {{ form.name.errors }}
+      </div>
+      <div class="form-field span-2">
+        <label>{{ form.permissions.label }}</label>
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:8px; margin-top:6px;">
+          {% for checkbox in form.permissions %}
+            <label class="checkbox-row" style="margin:0;">
+              {{ checkbox.tag }}
+              <span>{{ checkbox.choice_label }}</span>
+            </label>
+          {% endfor %}
+        </div>
+        {{ form.permissions.errors }}
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-dark">+ Crear grupo</button>
+    </div>
+  </form>
+
+  <div class="table-card">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Grupo</th>
+          <th>Permisos</th>
+          <th>Usuarios asignados</th>
+          <th style="text-align:right;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for g in grupos %}
+          <tr>
+            <td><strong>{{ g.name }}</strong></td>
+            <td>
+              {% for p in g.permissions.all %}
+                <span class="badge badge-muted">{{ p.name }}</span>
+              {% empty %}
+                <span class="muted">Sin permisos asignados</span>
+              {% endfor %}
+            </td>
+            <td>{{ g.num_usuarios|default:g.user_set.count }}</td>
+            <td style="text-align:right;">
+              <a class="icon-link" href="{% url 'grupo_update' g.pk %}" title="Editar grupo">✎</a>
+              <a class="icon-link danger" href="{% url 'grupo_delete' g.pk %}" title="Eliminar grupo">✕</a>
+              <a class="btn btn-ghost btn-sm" href="{% url 'grupo_asignar' g.pk %}">Asignar personas</a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="4" class="empty-row">No hay grupos creados todavía.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

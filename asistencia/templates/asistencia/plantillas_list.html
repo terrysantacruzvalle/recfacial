@@ -1,0 +1,61 @@
+{% extends "asistencia/app_base.html" %}
+{% block title %}Plantillas de horario · {{ institucion_nombre }}{% endblock %}
+{% block page_title %}Plantillas de horario{% endblock %}
+{% block page_subtitle %}Arma un horario una vez y aplícalo a varias personas{% endblock %}
+
+{% block content %}
+  <div class="form-card" style="margin-bottom:20px;">
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="{{ form.nombre.id_for_label }}">Nombre</label>
+          {{ form.nombre }}
+          {{ form.nombre.errors }}
+        </div>
+        <div class="form-field">
+          <label for="{{ form.descripcion.id_for_label }}">Descripción (opcional)</label>
+          {{ form.descripcion }}
+          {{ form.descripcion.errors }}
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-dark">+ Crear plantilla</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="ledger">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Plantilla</th>
+          <th>Descripción</th>
+          <th>Bloques</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in plantillas %}
+          <tr>
+            <td><strong>{{ p.nombre }}</strong></td>
+            <td style="color:var(--ink-soft);">{{ p.descripcion|default:"—" }}</td>
+            <td>{{ p.bloques.count }}</td>
+            <td>
+              <div class="action-icons">
+                <a class="icon-link" href="{% url 'plantilla_detail' p.pk %}" title="Ver / editar bloques">✎</a>
+                <form method="post" action="{% url 'plantilla_delete' p.pk %}"
+                      onsubmit="return confirm('¿Eliminar la plantilla \'{{ p.nombre }}\'? El horario ya aplicado a las personas no se borra.');">
+                  {% csrf_token %}
+                  <button type="submit" class="icon-link danger" style="border:1px solid var(--line); background:none; cursor:pointer;" title="Eliminar">✕</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" style="text-align:center; color:var(--ink-soft); padding:30px;">Aún no hay plantillas. Crea la primera arriba.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

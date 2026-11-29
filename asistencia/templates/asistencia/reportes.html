@@ -1,0 +1,224 @@
+{% extends "asistencia/app_base.html" %}
+{% block title %}Reportes · {{ institucion_nombre }}{% endblock %}
+{% block page_title %}Reporte de asistencia{% endblock %}
+{% block page_subtitle %}
+  {% if persona_seleccionada %}{{ persona_seleccionada }} · {{ desde|date:"d/m/Y" }} al {{ hasta|date:"d/m/Y" }}{% else %}Selecciona un trabajador para comenzar{% endif %}
+{% endblock %}
+
+{% block page_actions %}
+  {% if persona_seleccionada %}
+    <a class="btn btn-dark"
+       href="{% url 'reportes_exportar_excel' %}?persona={{ persona_id }}&amp;sede={{ sede_seleccionada }}&amp;desde={{ desde|date:'Y-m-d' }}&amp;hasta={{ hasta|date:'Y-m-d' }}">
+      ⬇ Exportar Excel
+    </a>
+    <a class="btn btn-ghost"
+       href="{% url 'reportes_exportar_pdf' %}?persona={{ persona_id }}&amp;sede={{ sede_seleccionada }}&amp;desde={{ desde|date:'Y-m-d' }}&amp;hasta={{ hasta|date:'Y-m-d' }}">
+      ⬇ PDF
+    </a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  <form class="form-card" method="get" style="max-width:none; margin-bottom:20px;">
+    <div class="form-grid" style="grid-template-columns: 2fr 1fr 1fr 1fr;">
+      <div class="form-field" style="position:relative;">
+        <label for="buscarPersona">Persona</label>
+        <input type="text"
+               id="buscarPersona"
+               placeholder="Escribe apellido, nombre o DNI…"
+               autocomplete="off"
+               value="{% if persona_seleccionada %}{{ persona_seleccionada.apellidos }}, {{ persona_seleccionada.nombres }} — {{ persona_seleccionada.dni }}{% endif %}">
+        <input type="hidden" name="persona" id="valorPersona" value="{{ persona_id }}">
+        <div id="listaPersonasDropdown"
+             style="display:none; position:absolute; top:100%; left:0; right:0; z-index:40; max-height:240px; overflow-y:auto; background:#fff; border:1px solid var(--border, #d8d3c5); border-radius:8px; box-shadow:0 8px 20px rgba(27,42,74,.12); margin-top:4px;">
+        </div>
+      </div>
+      <div class="form-field">
+        <label for="filtroSede">Sede</label>
+        <select name="sede" id="filtroSede">
+          <option value="">Todas</option>
+          {% for codigo, etiqueta in sedes %}
+            <option value="{{ codigo }}" {% if sede_seleccionada == codigo %}selected{% endif %}>{{ etiqueta }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="filtroDesde">Desde</label>
+        <input type="date" name="desde" id="filtroDesde" value="{{ desde|date:'Y-m-d' }}">
+      </div>
+      <div class="form-field">
+        <label for="filtroHasta">Hasta</label>
+        <input type="date" name="hasta" id="filtroHasta" value="{{ hasta|date:'Y-m-d' }}">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-dark">Buscar</button>
+      <a class="btn btn-ghost" href="{% url 'reportes' %}">Limpiar filtros</a>
+      <a class="btn btn-ghost" href="{% url 'reporte_general' %}">Ver reporte general →</a>
+    </div>
+  </form>
+
+  {% if not persona_seleccionada %}
+    <div class="empty-state">
+      <strong>Selecciona un trabajador</strong>
+      Elige una persona en el filtro de arriba para ver sus marcaciones, tardanzas y faltas del periodo.
+    </div>
+  {% elif resumen_diario is None %}
+    <div class="empty-state">
+      <strong>{{ persona_seleccionada }} no tiene horario asignado</strong>
+      Para ver sus faltas y tardanzas día por día, primero asígnale un horario (ícono 🕒 en Personas, o aplícale una plantilla).
+    </div>
+  {% else %}
+    <div class="stats">
+      <div class="stat-card">
+        <div class="label">Días con asistencia</div>
+        <div class="value">{{ dias_con_asistencia }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Tardanzas</div>
+        <div class="value">{{ total_tardanzas }}<small>{{ minutos_tardanza_acumulados }} min en total</small></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Faltas</div>
+        <div class="value" style="color:var(--danger);">{{ total_faltas }}</div>
+      </div>
+    </div>
+
+    <div class="ledger">
+      <div class="ledger-head">
+        <h2>Resumen diario de {{ persona_seleccionada }}</h2>
+        <span class="count">faltas y tardanzas, día por día</span>
+      </div>
+
+      {% if resumen_diario %}
+        <table class="data-table">
+          <thead>
+            <tr><th>Fecha</th><th>Día</th><th>Hora</th><th>Estado</th><th>Evidencia</th></tr>
+          </thead>
+          <tbody>
+            {% for d in resumen_diario %}
+              <tr>
+                <td>{{ d.fecha|date:"d/m/Y" }}</td>
+                <td>{{ d.dia }}</td>
+                <td class="hora">{% if d.marca %}{{ d.marca.hora|time:"H:i:s" }}{% else %}—{% endif %}</td>
+                <td>
+                  {% if d.estado == 'falta' %}
+                    <span class="badge-dist bad">Falta</span>
+                  {% elif d.estado == 'a_tiempo' %}
+                    <span class="badge-dist ok">A tiempo</span>
+                  {% else %}
+                    <span class="badge-dist bad">Tarde {{ d.minutos_tardanza }} min</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if d.marca.foto_evidencia %}
+                    <img class="thumb" src="{{ d.marca.foto_evidencia.url }}" alt="Evidencia" onclick="abrirEvidencia('{{ d.marca.foto_evidencia.url }}')">
+                  {% else %}
+                    <div class="thumb-empty"></div>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div class="empty-state">
+          <strong>Sin días programados en este rango</strong>
+          Ajusta las fechas del filtro.
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <div class="modal-overlay" id="modalEvidencia">
+    <span class="close-x" onclick="cerrarEvidencia()">&times;</span>
+    <img id="imgEvidencia" src="" alt="Evidencia ampliada">
+  </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script id="datosPersonas" type="application/json">
+[
+  {% for p in personas %}
+    {"id": "{{ p.pk }}", "apellidos": "{{ p.apellidos|escapejs }}", "nombres": "{{ p.nombres|escapejs }}", "dni": "{{ p.dni|escapejs }}"}{% if not forloop.last %},{% endif %}
+  {% endfor %}
+]
+</script>
+<script>
+  function abrirEvidencia(src) {
+    document.getElementById('imgEvidencia').src = src;
+    document.getElementById('modalEvidencia').classList.add('open');
+  }
+  function cerrarEvidencia() {
+    document.getElementById('modalEvidencia').classList.remove('open');
+  }
+  document.getElementById('modalEvidencia').addEventListener('click', function (e) {
+    if (e.target === this) cerrarEvidencia();
+  });
+
+  (function () {
+    const scriptEl = document.getElementById('datosPersonas');
+    const rawPersonas = scriptEl ? JSON.parse(scriptEl.textContent) : [];
+    const personas = rawPersonas.map(p => ({
+      id: p.id,
+      texto: `${p.apellidos}, ${p.nombres} — ${p.dni}`,
+      buscar: `${p.apellidos} ${p.nombres} ${p.dni}`.toLowerCase()
+    }));
+
+    const input = document.getElementById('buscarPersona');
+    const hiddenId = document.getElementById('valorPersona');
+    const dropdown = document.getElementById('listaPersonasDropdown');
+    if (!input || !hiddenId || !dropdown) return;
+
+    function renderLista(filtro) {
+      const q = (filtro || '').trim().toLowerCase();
+      const coincidencias = q
+        ? personas.filter(p => p.buscar.includes(q))
+        : personas;
+
+      dropdown.innerHTML = '';
+      if (!coincidencias.length) {
+        const vacio = document.createElement('div');
+        vacio.textContent = 'Sin coincidencias';
+        vacio.style.padding = '10px 12px';
+        vacio.style.color = 'var(--ink-soft, #6b7280)';
+        vacio.style.fontSize = '0.9rem';
+        dropdown.appendChild(vacio);
+        dropdown.style.display = 'block';
+        return;
+      }
+
+      coincidencias.slice(0, 50).forEach(p => {
+        const item = document.createElement('div');
+        item.textContent = p.texto;
+        item.style.padding = '9px 12px';
+        item.style.cursor = 'pointer';
+        item.style.fontSize = '0.92rem';
+        item.addEventListener('mouseenter', () => {
+          item.style.background = 'var(--surface-alt, #f3f1ea)';
+        });
+        item.addEventListener('mouseleave', () => {
+          item.style.background = 'transparent';
+        });
+        item.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          input.value = p.texto;
+          hiddenId.value = p.id;
+          dropdown.style.display = 'none';
+        });
+        dropdown.appendChild(item);
+      });
+      dropdown.style.display = 'block';
+    }
+
+    input.addEventListener('focus', () => renderLista(input.value));
+    input.addEventListener('input', () => {
+      hiddenId.value = '';
+      renderLista(input.value);
+    });
+    input.addEventListener('blur', () => {
+      setTimeout(() => { dropdown.style.display = 'none'; }, 120);
+    });
+  })();
+</script>
+{% endblock %}

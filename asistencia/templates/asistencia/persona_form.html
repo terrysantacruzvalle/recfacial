@@ -1,0 +1,127 @@
+{% extends "asistencia/app_base.html" %}
+{% block title %}{% if modo == 'crear' %}Nueva persona{% else %}Editar persona{% endif %} · {{ institucion_nombre }}{% endblock %}
+{% block page_title %}{% if modo == 'crear' %}Nueva persona{% else %}Editar persona{% endif %}{% endblock %}
+{% block page_subtitle %}{% if modo == 'editar' %}{{ persona }}{% else %}Registra un docente o administrativo{% endif %}{% endblock %}
+
+{% block content %}
+  <form class="form-card" method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="form-grid">
+      <div class="form-field">
+        <label for="{{ form.dni.id_for_label }}">DNI</label>
+        {{ form.dni }}
+        {{ form.dni.errors }}
+      </div>
+      <div class="form-field">
+        <label for="{{ form.tipo_personal.id_for_label }}">Tipo de personal</label>
+        {{ form.tipo_personal }}
+        {{ form.tipo_personal.errors }}
+      </div>
+      <div class="form-field">
+        <label for="{{ form.nombres.id_for_label }}">Nombres</label>
+        {{ form.nombres }}
+        {{ form.nombres.errors }}
+      </div>
+      <div class="form-field">
+        <label for="{{ form.apellidos.id_for_label }}">Apellidos</label>
+        {{ form.apellidos }}
+        {{ form.apellidos.errors }}
+      </div>
+      <div class="form-field">
+        <div class="checkbox-row">
+          {{ form.estado }}
+          <label for="{{ form.estado.id_for_label }}">Persona activa</label>
+        </div>
+      </div>
+
+      <div class="form-field span-2">
+        <label for="{{ form.foto.id_for_label }}">Foto (para reconocimiento facial)</label>
+        {% if persona and persona.foto %}
+          <div class="current-photo">
+            <img src="{{ persona.foto.url }}" alt="Foto actual">
+            <span>Foto actual. Sube una nueva solo si deseas reemplazarla.</span>
+          </div>
+        {% endif %}
+        {{ form.foto }}
+        <div class="help-text">Foto frontal, buena iluminación, sin lentes de sol.</div>
+        {{ form.foto.errors }}
+      </div>
+
+      <div class="form-field span-2">
+        <label for="{{ form.foto_con_lentes.id_for_label }}">Foto con lentes (opcional)</label>
+        {% if persona and persona.foto_con_lentes %}
+          <div class="current-photo">
+            <img src="{{ persona.foto_con_lentes.url }}" alt="Foto con lentes actual">
+            <span>Foto actual. Sube una nueva solo si deseas reemplazarla.</span>
+          </div>
+        {% endif %}
+        {{ form.foto_con_lentes }}
+        <div class="help-text">Súbela si la persona usa lentes habitualmente; mejora el reconocimiento en el kiosko.</div>
+        {{ form.foto_con_lentes.errors }}
+      </div>
+
+      <div class="form-field span-2">
+        <div class="checkbox-row">
+          {{ form.habilitar_acceso }}
+          <label for="{{ form.habilitar_acceso.id_for_label }}">{{ form.habilitar_acceso.label }}</label>
+        </div>
+      </div>
+
+      <div id="bloqueAccesoPersona" class="span-2" style="display:none;">
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="{{ form.acceso_username.id_for_label }}">{{ form.acceso_username.label }}</label>
+            {{ form.acceso_username }}
+            {{ form.acceso_username.errors }}
+          </div>
+          <div class="form-field">
+            <label for="{{ form.acceso_password.id_for_label }}">{{ form.acceso_password.label }}</label>
+            {{ form.acceso_password }}
+            {% if form.acceso_password.help_text %}
+              <div class="help-text">{{ form.acceso_password.help_text }}</div>
+            {% endif %}
+            {{ form.acceso_password.errors }}
+          </div>
+          <div class="form-field span-2">
+            <label for="{{ form.acceso_grupo.id_for_label }}">{{ form.acceso_grupo.label }}</label>
+            {{ form.acceso_grupo }}
+            <div class="help-text">Opcional. Los permisos del grupo se suman a los permisos individuales marcados abajo.</div>
+            {{ form.acceso_grupo.errors }}
+          </div>
+          <div class="form-field span-2">
+            <label>{{ form.acceso_permisos.label }}</label>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:8px; margin-top:6px;">
+              {% for checkbox in form.acceso_permisos %}
+                <label class="checkbox-row" style="margin:0;">
+                  {{ checkbox.tag }}
+                  <span>{{ checkbox.choice_label }}</span>
+                </label>
+              {% endfor %}
+            </div>
+            {{ form.acceso_permisos.errors }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-dark">{% if modo == 'crear' %}Registrar persona{% else %}Guardar cambios{% endif %}</button>
+      <a class="btn btn-ghost" href="{% url 'personas_list' %}">Cancelar</a>
+    </div>
+  </form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    const chk = document.getElementById('{{ form.habilitar_acceso.id_for_label }}');
+    const bloque = document.getElementById('bloqueAccesoPersona');
+    if (!chk || !bloque) return;
+    function toggleBloque() {
+      bloque.style.display = chk.checked ? 'block' : 'none';
+    }
+    chk.addEventListener('change', toggleBloque);
+    toggleBloque();
+  })();
+</script>
+{% endblock %}

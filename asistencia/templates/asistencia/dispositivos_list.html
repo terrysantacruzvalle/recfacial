@@ -1,0 +1,98 @@
+{% extends "asistencia/app_base.html" %}
+{% block title %}Dispositivos · {{ institucion_nombre }}{% endblock %}
+{% block page_title %}Dispositivos biométricos{% endblock %}
+{% block page_subtitle %}Terminales Hikvision que registran la asistencia{% endblock %}
+
+{% block page_actions %}
+  {% if dispositivos %}
+    <form method="post" action="{% url 'sincronizar_todos' %}" style="display:inline;">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="dispositivos_list">
+      <button type="submit" class="btn btn-ghost">↻ Sincronizar todos</button>
+    </form>
+  {% endif %}
+  <a class="btn btn-dark" href="{% url 'dispositivo_create' %}">+ Nuevo dispositivo</a>
+{% endblock %}
+
+{% block content %}
+  <div class="ledger">
+    {% if dispositivos %}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Dispositivo</th>
+            <th>Sede</th>
+            <th>Estado</th>
+            <th>Última sincronización</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in dispositivos %}
+            <tr>
+              <td>
+                <div class="nombre-cell">
+                  <div>
+                    <div class="n">{{ d.nombre }}</div>
+                    <div class="d">{{ d.ip }}:{{ d.puerto }}{% if d.usa_https %} · HTTPS{% endif %}</div>
+                  </div>
+                </div>
+              </td>
+              <td><span class="pill">{{ d.sede }}</span></td>
+              <td>
+                {% if not d.activo %}
+                  <span class="badge-dist warn">Desactivado</span>
+                {% elif d.credenciales_invalidas %}
+                  <span class="badge-dist bad">Pausado: usuario/contraseña rechazados</span>
+                {% elif d.ultimo_error %}
+                  <span class="badge-dist bad">Error</span>
+                {% elif d.ultima_sincronizacion %}
+                  <span class="badge-dist ok">Conectado</span>
+                {% else %}
+                  <span class="pill">Sin probar</span>
+                {% endif %}
+                {% if d.ultimo_estado %}
+                  <div style="font-size:11.5px; color:var(--ink-soft); margin-top:4px; max-width:320px;">{{ d.ultimo_estado }}</div>
+                {% endif %}
+              </td>
+              <td>
+                {% if d.ultima_sincronizacion %}{{ d.ultima_sincronizacion|date:"d/m/Y H:i" }}{% else %}Nunca{% endif %}
+              </td>
+              <td>
+                <div class="action-icons">
+                  <form method="post" action="{% url 'dispositivo_probar' d.pk %}" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-ghost btn-sm">Probar conexión</button>
+                  </form>
+                  <form method="post" action="{% url 'dispositivo_sincronizar' d.pk %}" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-ghost btn-sm">↻ Sincronizar</button>
+                  </form>
+                  <form method="post" action="{% url 'dispositivo_enviar_personal' d.pk %}" style="display:inline;"
+                        onsubmit="return confirm('Se enviarán al equipo las personas pendientes (con su foto). Puede tardar unos minutos: no cierres la página. ¿Continuar?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-ghost btn-sm" title="Envía al equipo las personas nuevas o con cambios">📲 Enviar personal</button>
+                  </form>
+                  <form method="post" action="{% url 'dispositivo_enviar_personal' d.pk %}" style="display:inline;"
+                        onsubmit="return confirm('Se volverán a enviar TODAS las personas con foto, aunque ya estén en el equipo. ¿Continuar?');">
+                    {% csrf_token %}
+                    <input type="hidden" name="forzar" value="1">
+                    <button type="submit" class="btn btn-ghost btn-sm" title="Reenvía todas las personas">Reenviar todo</button>
+                  </form>
+                  <a class="icon-link" href="{% url 'dispositivo_update' d.pk %}" title="Editar">✎</a>
+                  <a class="icon-link danger" href="{% url 'dispositivo_delete' d.pk %}" title="Eliminar">✕</a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty-state">
+        <strong>Aún no hay dispositivos registrados</strong>
+        Registra el terminal Hikvision con su IP, puerto, usuario y contraseña. El número de empleado
+        de cada persona en el equipo debe ser su <strong>DNI</strong>.
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

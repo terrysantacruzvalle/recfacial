@@ -1,0 +1,97 @@
+{% extends "asistencia/app_base.html" %}
+{% block title %}Carga masiva de personas · {{ institucion_nombre }}{% endblock %}
+{% block page_title %}Carga masiva de personas{% endblock %}
+{% block page_subtitle %}Registra o actualiza varias personas de una sola vez{% endblock %}
+
+{% block page_actions %}
+  <a class="btn btn-ghost" href="{% url 'personas_list' %}">← Volver a Personas</a>
+{% endblock %}
+
+{% block content %}
+  <div class="form-card" style="margin-bottom:20px;">
+    <h2 style="font-family:var(--font-display); font-size:16px; margin-top:0;">Paso 1 — Descarga la plantilla</h2>
+    <p style="color:var(--ink-soft); font-size:13.5px;">
+      Completa una fila por persona: <strong>DNI, Nombres, Apellidos, Tipo de personal, Estado</strong>.
+      El DNI debe tener 8 dígitos. Si un DNI ya existe en el sistema, esa persona se <strong>actualiza</strong> en vez de duplicarse.
+    </p>
+    <a class="btn btn-dark" href="{% url 'personas_plantilla_excel' %}">⬇ Descargar plantilla Excel</a>
+  </div>
+
+  <div class="form-card" style="margin-bottom:20px;">
+    <h2 style="font-family:var(--font-display); font-size:16px; margin-top:0;">Paso 2 — (Opcional) prepara un .zip de fotos</h2>
+    <p style="color:var(--ink-soft); font-size:13.5px;">
+      Si quieres subir las fotos junto con los datos, arma un archivo <strong>.zip</strong> con las imágenes
+      nombradas usando el DNI de cada persona:
+    </p>
+    <ul style="color:var(--ink-soft); font-size:13.5px; line-height:1.8;">
+      <li><code>12345678.jpg</code> → foto normal de esa persona</li>
+      <li><code>12345678_lentes.jpg</code> → foto con lentes (opcional)</li>
+    </ul>
+    <p style="color:var(--ink-soft); font-size:13.5px;">
+      No importa en qué carpeta del .zip estén, el sistema las busca por nombre de archivo. Formatos aceptados: .jpg, .jpeg, .png.
+    </p>
+  </div>
+
+  <div class="form-card" style="max-width:none;">
+    <h2 style="font-family:var(--font-display); font-size:16px; margin-top:0;">Paso 3 — Sube los archivos</h2>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="form-grid">
+        <div class="form-field span-2">
+          <label for="{{ form.archivo_excel.id_for_label }}">{{ form.archivo_excel.label }}</label>
+          {{ form.archivo_excel }}
+          <div class="help-text">{{ form.archivo_excel.help_text }}</div>
+          {{ form.archivo_excel.errors }}
+        </div>
+        <div class="form-field span-2">
+          <label for="{{ form.archivo_fotos_zip.id_for_label }}">{{ form.archivo_fotos_zip.label }}</label>
+          {{ form.archivo_fotos_zip }}
+          <div class="help-text">{{ form.archivo_fotos_zip.help_text }}</div>
+          {{ form.archivo_fotos_zip.errors }}
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-dark">Procesar carga</button>
+      </div>
+    </form>
+  </div>
+
+  {% if resultado %}
+    <div class="ledger" style="margin-top:20px;">
+      <div class="ledger-head"><h2>Resultado de la carga</h2></div>
+      <div style="padding:20px;">
+        <div class="stats" style="margin-bottom:16px;">
+          <div class="stat-card">
+            <div class="label">Personas creadas</div>
+            <div class="value">{{ resultado.creados }}</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Personas actualizadas</div>
+            <div class="value">{{ resultado.actualizados }}</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Fotos asignadas</div>
+            <div class="value">{{ resultado.fotos_asignadas }}</div>
+          </div>
+        </div>
+
+        {% if resultado.dnis_sin_foto %}
+          <div class="flash flash-warning" style="margin-bottom:12px;">
+            Subiste un .zip de fotos, pero no se encontró foto para estos DNI: {{ resultado.dnis_sin_foto|join:", " }}
+          </div>
+        {% endif %}
+
+        {% if resultado.errores %}
+          <div class="flash flash-error" style="margin-bottom:0;">
+            <strong>{{ resultado.errores|length }} fila(s) con problemas (no se procesaron):</strong>
+            <ul style="margin:8px 0 0; padding-left:18px;">
+              {% for error in resultado.errores %}
+                <li>{{ error }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}
